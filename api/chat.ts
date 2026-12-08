@@ -67,6 +67,7 @@ export default async function handler(req:Request){
   const response=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${apiKey}`},body:JSON.stringify({model:openAIModel(),instructions,input:[...history,{role:'user',content:message||'What opportunities should I prepare for next?'}],max_output_tokens:900}),signal:AbortSignal.timeout(45_000)});
   const data=await response.json();
   if(!response.ok){console.error('OpenAI error:',data);return json({error:'Marga could not complete the request right now. Please try again.'},502);}
-  const reply=openAIOutputText(data);\n  return json({reply:reply||'I could not generate a response. Please try again.',opportunityIds:findOpportunityIds(message,opportunities)});
+  const reply=openAIOutputText(data);
+  return json({reply:reply||'I could not generate a response. Please try again.',opportunityIds:findOpportunityIds(message,opportunities)});
  }catch(error){console.error('Chat API error:',error);return json({error:'Marga is temporarily unavailable. Please try again.'},500);}
 }
