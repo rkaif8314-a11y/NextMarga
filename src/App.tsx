@@ -8,7 +8,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { LegalScreen } from './components/LegalScreen';
 import { CareerAIChatScreen } from './components/CareerAIChatScreen';
-import { supabase } from './lib/supabase';
+import { firebase } from './lib/firebase';
 import { signOut } from './lib/auth';
 import { getUserProfile, saveUserProfile } from './lib/profile';
 import { getPersonalizedOpportunities, getOpportunityById, getVerifiedOpportunities } from './lib/opportunities';
@@ -55,7 +55,7 @@ export function App() {
 
   const navigate = useCallback(async (screen: AppScreen) => {
     if (!protectedScreens.includes(screen)) { setCurrentScreen(screen); return; }
-    const { data: { user } } = await supabase.auth.getUser();
+    const { data: { user } } = await firebase.auth.getUser();
     if (!user) { setCurrentScreen('auth'); return; }
     setCurrentScreen(screen);
   }, []);
@@ -80,7 +80,7 @@ export function App() {
   const loadAuthenticatedUser = useCallback(async () => {
     setAppError('');
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { user } } = await firebase.auth.getUser();
       if (!user) { setAuthUserId(''); setUserEmail(''); setCurrentScreen('landing'); return; }
       setAuthUserId(user.id);
       setUserEmail(user.email ?? '');
@@ -105,8 +105,8 @@ export function App() {
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession().then(async ({ data: { session } }) => { if (!active) return; try { const publicOpportunities = await getVerifiedOpportunities(1000); if (active && publicOpportunities.length) { setOpportunities(publicOpportunities); setSelectedOpportunity(publicOpportunities[0]); } } catch (error) { console.warn('Public opportunity catalog unavailable:', error); } if (session?.user) await loadAuthenticatedUser(); if (active) setAuthLoading(false); });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    firebase.auth.getSession().then(async ({ data: { session } }) => { if (!active) return; try { const publicOpportunities = await getVerifiedOpportunities(1000); if (active && publicOpportunities.length) { setOpportunities(publicOpportunities); setSelectedOpportunity(publicOpportunities[0]); } } catch (error) { console.warn('Public opportunity catalog unavailable:', error); } if (session?.user) await loadAuthenticatedUser(); if (active) setAuthLoading(false); });
+    const { data: { subscription } } = firebase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (event === 'SIGNED_IN' && session?.user) window.setTimeout(() => { if (active) void loadAuthenticatedUser(); }, 0);
       else if (event === 'SIGNED_OUT') { setAuthUserId(''); setUserEmail(''); setProfile(emptyProfile); setOpportunities([]); setSelectedOpportunity(null); setSavedOpportunityIds([]); setNotifications([]); setApplications([]); if (authUserId) localStorage.removeItem(`nextmarga_profile_${authUserId}`); setCurrentScreen('landing'); }
@@ -164,3 +164,6 @@ export function App() {
     {showBottomNav && <BottomNav currentScreen={currentScreen} onNavigate={(scr) => void navigate(scr)} />}
   </div>;
 }
+
+
+export default App;

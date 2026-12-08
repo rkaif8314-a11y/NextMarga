@@ -3,32 +3,24 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
-import { createClient } from "@supabase/supabase-js";
+import { verifyFirebaseIdToken } from "./api/_firebaseAdmin";
 
 dotenv.config();
 
 const app = express();
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "";
-const authClient = supabaseUrl && supabaseAnonKey ? createClient(supabaseUrl, supabaseAnonKey) : null;
-
 async function requireAuthenticatedUser(req: express.Request, res: express.Response) {
-  if (!authClient) {
-    res.status(503).json({ error: "Server authentication is not configured." });
-    return null;
-  }
   const authorization = req.header("authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
   if (!token) {
     res.status(401).json({ error: "Authentication required." });
     return null;
   }
-  const { data, error } = await authClient.auth.getUser(token);
-  if (error || !data.user) {
-    res.status(401).json({ error: "Invalid or expired session." });
+  const user = await verifyFirebaseIdToken(token);
+  if (!user) {
+    res.status(401).json({ error: "Invalid or expired Firebase session." });
     return null;
   }
-  return data.user;
+  return { id: user.uid, email: user.email };
 }
 
 const PORT = 3000;

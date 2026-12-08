@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function owns(field) { return signedIn() && resource.data[field] == request.auth.uid; }
+    function ownsNew(field) { return signedIn() && request.resource.data[field] == request.auth.uid; }
+
+    match /profiles/{userId} {
+      allow read, create, update, delete: if signedIn() && request.auth.uid == userId;
+    }
+    match /opportunities/{opportunityId} {
+      allow read: if resource.data.is_verified == true;
+      allow create, update, delete: if signedIn() && request.auth.token.admin == true;
+    }
+    match /applications/{applicationId} {
+      allow read, delete: if owns('user_id');
+      allow create: if ownsNew('user_id');
+      allow update: if owns('user_id') && ownsNew('user_id');
+    }
+    match /notifications/{notificationId} {
+      allow read, delete: if owns('user_id');
+      allow create: if ownsNew('user_id');
+      allow update: if owns('user_id') && ownsNew('user_id');
+    }
+    match /roadmap_phases/{phaseId} {
+      allow read, delete: if owns('user_id');
+      allow create: if ownsNew('user_id');
+      allow update: if owns('user_id') && ownsNew('user_id');
+    }
+    match /roadmap_goals/{goalId} {
+      function phaseOwner(phaseId) {
+        return signedIn() && exists(/databases/$(database)/documents/roadmap_phases/$(phaseId))
+          && get(/databases/$(database)/documents/roadmap_phases/$(phaseId)).data.user_id == request.auth.uid;
+      }
+      allow read, delete: if phaseOwner(resource.data.phase_id);
+      allow create: if phaseOwner(request.resource.data.phase_id);
+      allow update: if phaseOwner(resource.data.phase_id) && phaseOwner(request.resource.data.phase_id);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

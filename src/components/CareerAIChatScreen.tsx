@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Sparkles, ArrowRight } from 'lucide-react';
 import { UserProfile, ChatMessage, AppScreen, Opportunity } from '../types';
-import { supabase } from '../lib/supabase';
+import { firebase } from '../lib/firebase';
 
 interface CareerAIChatScreenProps {
   profile: UserProfile;
@@ -49,7 +49,7 @@ export const CareerAIChatScreen: React.FC<CareerAIChatScreenProps> = ({
     setIsLoading(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await firebase.auth.getSession();
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
