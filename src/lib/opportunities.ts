@@ -70,9 +70,13 @@ export async function getVerifiedOpportunities(limit = 250, filters: Opportunity
 }
 
 export async function getOpportunityById(id: string): Promise<Opportunity | null> {
-  const { data, error } = await firebase.from('opportunities').select(opportunitySelect).eq('id', id).eq('is_verified', true).in('opportunity_status', ['active', 'upcoming', 'rolling', 'seasonal']).maybeSingle();
+  // The document id is unique; check publication state after retrieval so this
+  // lookup does not require a separate composite Firestore index.
+  const { data, error } = await firebase.from('opportunities').select(opportunitySelect).eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? mapOpportunity(data as OpportunityRow) : null;
+  if (!data || !(data as OpportunityRow).is_verified ||
+      !['active', 'upcoming', 'rolling', 'seasonal'].includes((data as OpportunityRow).opportunity_status || '')) return null;
+  return mapOpportunity(data as OpportunityRow);
 }
 
 export async function getPersonalizedOpportunities(profile: UserProfile, limit = 250, filters: OpportunityFilters = {}): Promise<Opportunity[]> {
