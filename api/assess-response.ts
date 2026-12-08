@@ -9,7 +9,7 @@ function openAIOutputText(payload:any):string {
    if((content?.type==='output_text'||content?.type==='text')&&typeof content?.text==='string')parts.push(content.text);
   }
  }
- return parts.join('\\n').trim();
+ return parts.join('\n').trim();
 }
 function openAIModel():string {
  const configured=String(process.env.OPENAI_MODEL||'').trim();
