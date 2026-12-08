@@ -4,10 +4,13 @@ type Session={idToken:string;refreshToken:string;expiresAt:number;localId:string
 type User={id:string;uid:string;email:string|null;displayName?:string};
 type Listener=(event:string,session:any)=>void;
 type Filter={field:string;op:'eq'|'in'|'contains';value:any};
+type QueryResult={data:any;error:any};
+type FirestoreDocument=Record<string,any>&{id:string};
 const env=import.meta.env as Record<string,string|undefined>;
 const apiKey=String(env.VITE_FIREBASE_API_KEY||'').trim();
 const projectId=String(env.VITE_FIREBASE_PROJECT_ID||'').trim();
 const googleClientId=String(env.VITE_GOOGLE_CLIENT_ID||'').trim();
+const storageBucket=String(env.VITE_FIREBASE_STORAGE_BUCKET||'').trim().replace(/^gs:\/\//,'');
 export const isFirebaseConfigured=Boolean(apiKey&&projectId);
 const SESSION_KEY='nextmarga_firebase_session', EMAIL_KEY='nextmarga_firebase_email_link';
 const listeners=new Set<Listener>();
@@ -60,7 +63,7 @@ function decode(v:any):any{
  if('arrayValue'in v)return(v.arrayValue?.values||[]).map(decode);if('mapValue'in v)return decodeFields(v.mapValue?.fields||{});return null;
 }
 function decodeFields(f:Record<string,any>={}){return Object.fromEntries(Object.entries(f).map(([k,v])=>[k,decode(v)]));}
-function decodeDoc(d:any){return{id:String(d?.name||'').split('/').pop()||'',...decodeFields(d?.fields||{})};}
+function decodeDoc(d:any):FirestoreDocument{return{id:String(d?.name||'').split('/').pop()||'',...decodeFields(d?.fields||{})};}
 function root(path=''){return`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents${path}`;}
 async function fsRequest(url:string,init:RequestInit={}){
  configured();const s=await currentSession();const headers=new Headers(init.headers||{});headers.set('Content-Type','application/json');if(s?.idToken)headers.set('Authorization',`Bearer ${s.idToken}`);
@@ -75,11 +78,11 @@ function structured(collectionName:string,filters:Filter[],orders:{field:string;
  const q:any={from:[{collectionId:collectionName}]};if(filters.length===1)q.where=makeFilter(filters[0]);if(filters.length>1)q.where={compositeFilter:{op:'AND',filters:filters.map(makeFilter)}};
  if(orders.length)q.orderBy=orders.map(x=>({field:{fieldPath:x.field},direction:x.direction}));if(max)q.limit=max;return{structuredQuery:q};
 }
-async function queryDocs(name:string,filters:Filter[],orders:{field:string;direction:string}[],max?:number){
+async function queryDocs(name:string,filters:Filter[],orders:{field:string;direction:string}[],max?:number):Promise<FirestoreDocument[]>{
  const r=await fsRequest(root(':runQuery'),{method:'POST',body:JSON.stringify(structured(name,filters,orders,max))});
  return(Array.isArray(r)?r:[]).filter((x:any)=>x.document).map((x:any)=>decodeDoc(x.document));
 }
-async function getDoc(name:string,id:string){return decodeDoc(await fsRequest(root(`/${encodeURIComponent(name)}/${encodeURIComponent(id)}`)));}
+async function getDoc(name:string,id:string):Promise<FirestoreDocument>{return decodeDoc(await fsRequest(root(`/${encodeURIComponent(name)}/${encodeURIComponent(id)}`)));}
 async function createDoc(name:string,row:Record<string,any>){
  const id=String(row.id||(name==='applications'&&row.user_id&&row.opportunity_id?`${row.user_id}__${row.opportunity_id}`:name==='profiles'?row.user_id:crypto.randomUUID()));
  const stored={...row,id};
@@ -98,7 +101,7 @@ class FirestoreQuery{
  insert(v:any){this.action='insert';this.payload=v;return this;}upsert(v:any,_options?:{onConflict?:string}){this.action='upsert';this.payload=v;return this;}update(v:any){this.action='update';this.payload=v;return this;}delete(){this.action='delete';return this;}
  async maybeSingle(){const r=await this.execute();if(r.error)return r;const rows=Array.isArray(r.data)?r.data:r.data?[r.data]:[];return rows.length>1?{data:null,error:{message:'Expected at most one Firestore document.'}}:{data:rows[0]||null,error:null};}
  async single(){const r=await this.execute();if(r.error)return r;const rows=Array.isArray(r.data)?r.data:r.data?[r.data]:[];return rows.length!==1?{data:null,error:{message:'Expected exactly one Firestore document.'}}:{data:rows[0],error:null};}
- then(resolve:any,reject:any){return this.execute().then(resolve,reject);}
+ then<TResult1=QueryResult,TResult2=never>(onfulfilled?:((value:QueryResult)=>TResult1|PromiseLike<TResult1>)|null,onrejected?:((reason:any)=>TResult2|PromiseLike<TResult2>)|null):Promise<TResult1|TResult2>{return this.execute().then(onfulfilled??undefined,onrejected??undefined);}
  private async selectRows(){
   let rows=await queryDocs(this.collectionName,this.filters,this.orders,this.max);
   if(this.collectionName==='applications'&&this.columns.includes('opportunities('))rows=await Promise.all(rows.map(async(row:any)=>{if(!row.opportunity_id)return{...row,opportunities:null};try{return{...row,opportunities:await getDoc('opportunities',row.opportunity_id)};}catch{return{...row,opportunities:null};}}));
@@ -106,7 +109,7 @@ class FirestoreQuery{
   if(this.columns!=='*'&&!this.columns.includes('*')){const fields=this.columns.split(',').map(x=>x.trim()).filter(x=>/^[a-zA-Z0-9_]+$/.test(x));if(fields.length)rows=rows.map(row=>({...Object.fromEntries(fields.filter(f=>f in row).map(f=>[f,row[f]])),id:row.id,...(row.opportunities!==undefined?{opportunities:row.opportunities}:{}),...(row.roadmap_goals!==undefined?{roadmap_goals:row.roadmap_goals}:{})}));}
   return rows;
  }
- private async execute(){
+ private async execute():Promise<QueryResult>{
   try{
    if(this.action==='select')return{data:await this.selectRows(),error:null};
    const values=Array.isArray(this.payload)?this.payload:[this.payload];
@@ -118,6 +121,31 @@ class FirestoreQuery{
   }catch(e:any){return{data:null,error:{message:e?.message||'Firestore request failed.',code:e?.code}};}
  }
 }
+export async function uploadFirebaseAvatar(userId:string,file:File):Promise<string>{
+ if(!storageBucket)throw fail('Firebase Storage is not configured. Add VITE_FIREBASE_STORAGE_BUCKET to your Vercel environment variables.','storage/not-configured');
+ const session=await currentSession();
+ if(!session||session.localId!==userId)throw fail('Please sign in again before uploading a profile photo.','auth/required');
+ const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+ const path=`${userId}/avatar.${extension}`;
+ const token=crypto.randomUUID();
+ const boundary=`nextmarga-${crypto.randomUUID().replace(/-/g,'')}`;
+ const metadata={name:path,contentType:file.type,metadata:{firebaseStorageDownloadTokens:token}};
+ const body=new Blob([
+  `--${boundary}\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n${JSON.stringify(metadata)}\\r\\n`,
+  `--${boundary}\\r\\nContent-Type: ${file.type}\\r\\n\\r\\n`,
+  file,
+  `\\r\\n--${boundary}--`
+ ]);
+ const response=await fetch(`https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(storageBucket)}/o?uploadType=multipart&name=${encodeURIComponent(path)}`,{
+  method:'POST',
+  headers:{Authorization:`Bearer ${session.idToken}`,'Content-Type':`multipart/related; boundary=${boundary}`},
+  body
+ });
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok)throw fail(result?.error?.message||'Firebase Storage could not upload this image.',result?.error?.status||'storage/upload-failed');
+ return `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(storageBucket)}/o/${encodeURIComponent(path)}?alt=media&token=${encodeURIComponent(token)}`;
+}
+
 async function googleSignIn(){
  if(!googleClientId)throw fail('Google sign-in needs VITE_GOOGLE_CLIENT_ID. Email/password and email-link sign-in work without it.','firebase/google-client-id-missing');
  const src='https://accounts.google.com/gsi/client';
