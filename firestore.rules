@@ -28,13 +28,16 @@ service cloud.firestore {
       allow update: if owns('user_id') && ownsNew('user_id');
     }
     match /application_status_history/{entryId} {
-      allow read, create, update, delete: if owns('user_id') || ownsNew('user_id');
+      allow read, update, delete: if owns('user_id');
+      allow create: if ownsNew('user_id');
     }
     match /application_documents/{documentId} {
-      allow read, create, update, delete: if owns('user_id') || ownsNew('user_id');
+      allow read, update, delete: if owns('user_id');
+      allow create: if ownsNew('user_id');
     }
     match /application_tasks/{taskId} {
-      allow read, create, update, delete: if owns('user_id') || ownsNew('user_id');
+      allow read, update, delete: if owns('user_id');
+      allow create: if ownsNew('user_id');
     }
     match /analytics_events/{eventId} {
       allow create: if ownsNew('user_id');
