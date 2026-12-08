@@ -131,10 +131,10 @@ export async function uploadFirebaseAvatar(userId:string,file:File):Promise<stri
  const boundary=`nextmarga-${crypto.randomUUID().replace(/-/g,'')}`;
  const metadata={name:path,contentType:file.type,metadata:{firebaseStorageDownloadTokens:token}};
  const body=new Blob([
-  `--${boundary}\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n${JSON.stringify(metadata)}\\r\\n`,
-  `--${boundary}\\r\\nContent-Type: ${file.type}\\r\\n\\r\\n`,
+  `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+  `--${boundary}\r\nContent-Type: ${file.type}\r\n\r\n`,
   file,
-  `\\r\\n--${boundary}--`
+  `\r\n--${boundary}--`
  ]);
  const response=await fetch(`https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(storageBucket)}/o?uploadType=multipart&name=${encodeURIComponent(path)}`,{
   method:'POST',
