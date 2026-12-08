@@ -1,11 +1,11 @@
-import { supabase } from './supabase';
+import { firebase } from './firebase';
 
 export async function signUpWithEmail(
   email: string,
   password: string,
   fullName?: string
 ) {
-  return await supabase.auth.signUp({
+  return await firebase.auth.signUp({
     email,
     password,
     options: {
@@ -16,14 +16,14 @@ export async function signUpWithEmail(
 }
 
 export async function signInWithEmail(email: string, password: string) {
-  return await supabase.auth.signInWithPassword({
+  return await firebase.auth.signInWithPassword({
     email,
     password,
   });
 }
 
 export async function signInWithOtp(email: string) {
-  return await supabase.auth.signInWithOtp({
+  return await firebase.auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: true,
@@ -33,7 +33,7 @@ export async function signInWithOtp(email: string) {
 }
 
 export async function signInWithGoogle() {
-  return await supabase.auth.signInWithOAuth({
+  return await firebase.auth.signInWithOAuth({
     provider: 'google',
     options: {
       redirectTo: window.location.origin,
@@ -42,11 +42,11 @@ export async function signInWithGoogle() {
 }
 
 export async function signOut() {
-  return await supabase.auth.signOut();
+  return await firebase.auth.signOut();
 }
 
 export async function getCurrentUser() {
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await firebase.auth.getUser();
   if (error) return null;
   return data.user;
 }

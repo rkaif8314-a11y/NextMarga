@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { firebase } from './firebase';
 import { RoadmapPhase, UserProfile } from '../types';
 
 function buildPhases(profile: UserProfile): RoadmapPhase[] {
@@ -13,9 +13,9 @@ function buildPhases(profile: UserProfile): RoadmapPhase[] {
 }
 
 export async function getMyRoadmap(): Promise<RoadmapPhase[]> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await firebase.auth.getUser();
   if (!user) return [];
-  const { data: phases, error } = await supabase.from('roadmap_phases').select('id,phase,phase_tag,timeframe,title,description,cta_text,cta_action,sort_order,roadmap_goals(id,text,completed,sort_order)').eq('user_id', user.id).order('sort_order');
+  const { data: phases, error } = await firebase.from('roadmap_phases').select('id,phase,phase_tag,timeframe,title,description,cta_text,cta_action,sort_order,roadmap_goals(id,text,completed,sort_order)').eq('user_id', user.id).order('sort_order');
   if (error) throw new Error(error.message);
   return (phases ?? []).map((p: any) => ({ id: p.id, phase: p.phase, phaseTag: p.phase_tag ?? '', timeframe: p.timeframe ?? '', title: p.title, description: p.description ?? '', ctaText: p.cta_text ?? undefined, ctaAction: p.cta_action ?? undefined, goals: (p.roadmap_goals ?? []).sort((a: any,b: any) => a.sort_order - b.sort_order).map((g: any) => ({ id: g.id, text: g.text, completed: g.completed })) }));
 }
@@ -23,14 +23,14 @@ export async function getMyRoadmap(): Promise<RoadmapPhase[]> {
 export async function ensureMyRoadmap(profile: UserProfile): Promise<RoadmapPhase[]> {
   const existing = await getMyRoadmap();
   if (existing.length) return existing;
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await firebase.auth.getUser();
   if (!user) return buildPhases(profile);
   const phases = buildPhases(profile);
   for (let i = 0; i < phases.length; i++) {
     const p = phases[i];
-    const { data: phase, error } = await supabase.from('roadmap_phases').insert({ user_id: user.id, phase: p.phase, phase_tag: p.phaseTag, timeframe: p.timeframe, title: p.title, description: p.description, cta_text: p.ctaText, cta_action: p.ctaAction, sort_order: i }).select('id').single();
+    const { data: phase, error } = await firebase.from('roadmap_phases').insert({ user_id: user.id, phase: p.phase, phase_tag: p.phaseTag, timeframe: p.timeframe, title: p.title, description: p.description, cta_text: p.ctaText, cta_action: p.ctaAction, sort_order: i }).select('id').single();
     if (error) throw new Error(error.message);
-    const { error: goalError } = await supabase.from('roadmap_goals').insert(p.goals.map((g, index) => ({ phase_id: phase.id, text: g.text, completed: false, sort_order: index })));
+    const { error: goalError } = await firebase.from('roadmap_goals').insert(p.goals.map((g, index) => ({ phase_id: phase.id, text: g.text, completed: false, sort_order: index })));
     if (goalError) throw new Error(goalError.message);
   }
   return getMyRoadmap();
@@ -44,13 +44,13 @@ export async function syncMyRoadmapWithProfile(profile: UserProfile): Promise<Ro
     const current = existing[i];
     const next = desired[i];
     if (!current) continue;
-    const { error } = await supabase.from('roadmap_phases').update({ phase_tag: next.phaseTag, timeframe: next.timeframe, title: next.title, description: next.description, cta_text: next.ctaText, cta_action: next.ctaAction }).eq('id', current.id);
+    const { error } = await firebase.from('roadmap_phases').update({ phase_tag: next.phaseTag, timeframe: next.timeframe, title: next.title, description: next.description, cta_text: next.ctaText, cta_action: next.ctaAction }).eq('id', current.id);
     if (error) throw new Error(error.message);
   }
   return getMyRoadmap();
 }
 
 export async function setRoadmapGoalCompleted(goalId: string, completed: boolean) {
-  const { error } = await supabase.from('roadmap_goals').update({ completed }).eq('id', goalId);
+  const { error } = await firebase.from('roadmap_goals').update({ completed }).eq('id', goalId);
   if (error) throw new Error(error.message);
 }

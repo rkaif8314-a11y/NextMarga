@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { firebase } from './firebase';
 import { Opportunity, UserProfile } from '../types';
 import { rankOpportunities } from './eligibility';
 
@@ -52,14 +52,16 @@ function mapOpportunity(row: OpportunityRow): MatchableOpportunity {
 }
 
 export async function getVerifiedOpportunities(limit = 250, filters: OpportunityFilters = {}): Promise<MatchableOpportunity[]> {
-  let query = supabase.from('opportunities').select(opportunitySelect).eq('is_verified', true).in('opportunity_status', ['active', 'upcoming', 'rolling', 'seasonal']);
+  let query = firebase.from('opportunities').select(opportunitySelect).eq('is_verified', true).in('opportunity_status', ['active', 'upcoming', 'rolling', 'seasonal']);
   if (filters.category && filters.category !== 'all') query = query.eq('category', filters.category);
-  if (filters.country) query = query.contains('countries', [filters.country]);
-  if (filters.region) query = query.contains('regions', [filters.region]);
   const { data, error } = await query.order('deadline', { ascending: true, nullsFirst: false }).limit(limit);
   if (error) throw new Error(error.message);
 
   let results = ((data ?? []) as OpportunityRow[]).map(mapOpportunity);
+  // Filter multi-valued country/region metadata in memory to avoid fragile
+  // compound array-contains indexes (and Firestore's one-array-filter limit).
+  if (filters.country) results = results.filter(item => (item.countries ?? []).includes(filters.country!));
+  if (filters.region) results = results.filter(item => (item.regions ?? []).includes(filters.region!));
   const term = filters.search?.trim().toLowerCase();
   if (term) {
     results = results.filter(item => [item.title, item.organization, item.category, item.description, ...(item.interests ?? []), ...(item.countries ?? []), ...(item.regions ?? [])].some(value => value?.toLowerCase().includes(term)));
@@ -68,9 +70,13 @@ export async function getVerifiedOpportunities(limit = 250, filters: Opportunity
 }
 
 export async function getOpportunityById(id: string): Promise<Opportunity | null> {
-  const { data, error } = await supabase.from('opportunities').select(opportunitySelect).eq('id', id).eq('is_verified', true).in('opportunity_status', ['active', 'upcoming', 'rolling', 'seasonal']).maybeSingle();
+  // The document id is unique; check publication state after retrieval so this
+  // lookup does not require a separate composite Firestore index.
+  const { data, error } = await firebase.from('opportunities').select(opportunitySelect).eq('id', id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? mapOpportunity(data as OpportunityRow) : null;
+  if (!data || !(data as OpportunityRow).is_verified ||
+      !['active', 'upcoming', 'rolling', 'seasonal'].includes((data as OpportunityRow).opportunity_status || '')) return null;
+  return mapOpportunity(data as OpportunityRow);
 }
 
 export async function getPersonalizedOpportunities(profile: UserProfile, limit = 250, filters: OpportunityFilters = {}): Promise<Opportunity[]> {

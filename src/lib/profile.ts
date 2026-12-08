@@ -1,17 +1,17 @@
-import { supabase } from './supabase';
+import { firebase } from './firebase';
 import { UserProfile } from '../types';
 
 export async function saveUserProfile(profile: UserProfile) {
   const {
     data: { user },
     error: userError,
-  } = await supabase.auth.getUser();
+  } = await firebase.auth.getUser();
 
   if (userError || !user) {
     throw new Error('You must be logged in to save your profile.');
   }
 
-  const { error } = await supabase.from('profiles').upsert({
+  const { error } = await firebase.from('profiles').upsert({
     id: user.id,
     full_name: profile.fullName,
     dob: profile.dob || null,
@@ -37,11 +37,11 @@ export async function saveUserProfile(profile: UserProfile) {
 export async function getUserProfile(): Promise<UserProfile | null> {
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await firebase.auth.getUser();
 
   if (!user) return null;
 
-  const { data, error } = await supabase
+  const { data, error } = await firebase
     .from('profiles')
     .select('*')
     .eq('id', user.id)

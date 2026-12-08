@@ -1,18 +1,18 @@
-import { supabase } from './supabase';
+import { firebase } from './firebase';
 import { ApplicationItem } from '../types';
 
 export async function getSavedOpportunityIds(): Promise<string[]> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await firebase.auth.getUser();
   if (!user) return [];
-  const { data, error } = await supabase.from('applications').select('opportunity_id').eq('user_id', user.id).eq('status', 'Saved');
+  const { data, error } = await firebase.from('applications').select('opportunity_id').eq('user_id', user.id).eq('status', 'Saved');
   if (error) throw new Error(error.message);
   return (data ?? []).map((row: { opportunity_id: string | null }) => row.opportunity_id).filter((id): id is string => Boolean(id));
 }
 
 export async function toggleSavedOpportunity(opportunityId: string): Promise<boolean> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await firebase.auth.getUser();
   if (!user) throw new Error('Please sign in to save opportunities.');
-  const { data: existing, error: lookupError } = await supabase
+  const { data: existing, error: lookupError } = await firebase
     .from('applications')
     .select('id,status')
     .eq('user_id', user.id)
@@ -21,7 +21,7 @@ export async function toggleSavedOpportunity(opportunityId: string): Promise<boo
   if (lookupError) throw new Error(lookupError.message);
 
   if (existing?.status === 'Saved') {
-    const { error } = await supabase.from('applications').delete().eq('id', existing.id).eq('user_id', user.id);
+    const { error } = await firebase.from('applications').delete().eq('id', existing.id).eq('user_id', user.id);
     if (error) throw new Error(error.message);
     return false;
   }
@@ -32,15 +32,15 @@ export async function toggleSavedOpportunity(opportunityId: string): Promise<boo
     throw new Error('This opportunity is already tracked as an application. Update it from Applications instead.');
   }
 
-  const { error } = await supabase.from('applications').insert({ user_id: user.id, opportunity_id: opportunityId, status: 'Saved' });
+  const { error } = await firebase.from('applications').insert({ id: `${user.id}__${opportunityId}`, user_id: user.id, opportunity_id: opportunityId, status: 'Saved' });
   if (error) throw new Error(error.message);
   return true;
 }
 
 export async function applyToOpportunity(opportunityId: string) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await firebase.auth.getUser();
   if (!user) throw new Error('Please sign in first.');
-  const { error } = await supabase.from('applications').upsert(
+  const { error } = await firebase.from('applications').upsert(
     { user_id: user.id, opportunity_id: opportunityId, status: 'Applied', applied_date: new Date().toISOString() },
     { onConflict: 'user_id,opportunity_id' },
   );
@@ -48,9 +48,9 @@ export async function applyToOpportunity(opportunityId: string) {
 }
 
 export async function getMyApplications(): Promise<ApplicationItem[]> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await firebase.auth.getUser();
   if (!user) return [];
-  const { data, error } = await supabase.from('applications').select('id,opportunity_id,status,applied_date,created_at,opportunities(title,organization,category)').eq('user_id', user.id).order('created_at', { ascending: false });
+  const { data, error } = await firebase.from('applications').select('id,opportunity_id,status,applied_date,created_at,opportunities(title,organization,category)').eq('user_id', user.id).order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []).map((row: any) => {
     const opportunity = Array.isArray(row.opportunities) ? row.opportunities[0] : row.opportunities;
@@ -72,8 +72,8 @@ export async function getMyApplications(): Promise<ApplicationItem[]> {
 }
 
 export async function updateApplicationStatus(id: string, status: ApplicationItem['status']) {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await firebase.auth.getUser();
   if (!user) throw new Error('Please sign in first.');
-  const { error } = await supabase.from('applications').update({ status, applied_date: status === 'Saved' ? null : new Date().toISOString() }).eq('id', id).eq('user_id', user.id);
+  const { error } = await firebase.from('applications').update({ status, applied_date: status === 'Saved' ? null : new Date().toISOString() }).eq('id', id).eq('user_id', user.id);
   if (error) throw new Error(error.message);
 }
