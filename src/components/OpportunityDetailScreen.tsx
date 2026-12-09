@@ -18,10 +18,10 @@ export const OpportunityDetailScreen: React.FC<OpportunityDetailScreenProps> = (
     else { await navigator.clipboard.writeText(window.location.href); alert('Link copied to clipboard'); }
   };
   const handleApply = async () => {
-    if (!opportunity.officialUrl || !onApply || applying) return;
+    if (!opportunity.officialUrl || applying) return;
     setApplying(true);
     const portal = window.open(opportunity.officialUrl, '_blank', 'noopener,noreferrer');
-    try { await onApply(); if (!portal) alert('Your browser blocked the official portal popup. Please allow popups for NextMarga. Your application was still recorded.'); }
+    try { if (onApply) await onApply(); if (!portal) alert('Your browser blocked the official portal popup. Please allow popups for NextMarga.'); }
     catch { if (portal) portal.close(); }
     finally { setApplying(false); }
   };

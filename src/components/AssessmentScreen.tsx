@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Mic, Square, RotateCcw, Sparkles, CheckCircle2, Award } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { UserProfile } from '../types';
-import { firebase } from '../lib/firebase';
 
 interface AssessmentScreenProps {
   profile: UserProfile;
@@ -78,12 +77,10 @@ export const AssessmentScreen: React.FC<AssessmentScreenProps> = ({ profile, onE
 
     setEvaluating(true);
     try {
-      const { data: { session } } = await firebase.auth.getSession();
       const res = await fetch('/api/assess-response', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
         body: JSON.stringify({
           question: 'Tell us about a time you solved a difficult problem.',

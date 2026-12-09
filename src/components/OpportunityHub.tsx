@@ -83,6 +83,10 @@ export const OpportunityHub: React.FC<OpportunityHubProps> = ({ opportunities, s
   const [sortMode, setSortMode] = useState<SortMode>('relevance');
   const [showFilters, setShowFilters] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [studyLevel, setStudyLevel] = useState('');
+  const [region, setRegion] = useState('');
+  const [delivery, setDelivery] = useState('');
+  const [funding, setFunding] = useState('');
 
   const categories: ('All' | Opportunity['category'])[] = ['All', 'scholarship', 'internship', 'exam', 'fellowship', 'research', 'hackathon', 'competition', 'program', 'job', 'other'];
 
@@ -104,7 +108,14 @@ export const OpportunityHub: React.FC<OpportunityHubProps> = ({ opportunities, s
           || (quickFilter === 'free' && /free|funded|stipend|grant/i.test(`${item.fee} ${item.description}`))
           || (quickFilter === 'saved' && savedOpportunityIds.includes(item.id))
           || (quickFilter === 'closing' && Number.isFinite(dateValue(item)) && dateValue(item) > now && dateValue(item) - now <= 30 * 86_400_000);
-        return matchesCategory && matchesQuick && (!query.trim() || score > 0);
+        const classNum = Number(studyLevel);
+        const minClass = item.minimumClass ? Number(item.minimumClass) : NaN;
+        const maxClass = item.maximumClass ? Number(item.maximumClass) : NaN;
+        const matchesStudy = !studyLevel || (Number.isFinite(minClass) && classNum >= minClass || !Number.isFinite(minClass)) && (Number.isFinite(maxClass) && classNum <= maxClass || !Number.isFinite(maxClass)) || /undergraduate|graduate|college|university|postgraduate|phd/i.test(item.eligibility || '');
+        const matchesRegion = !region || (item.states || []).some((state) => state.toLowerCase().includes(region.toLowerCase())) || /all india|india|any state/i.test(item.eligibility || '');
+        const matchesDelivery = !delivery || new RegExp(delivery, 'i').test(item.mode || '');
+        const matchesFunding = !funding || (funding === 'free' ? /free|no fee|fully funded/i.test(`${item.fee} ${item.description}`) : /stipend|grant|scholarship|funded/i.test(`${item.fee} ${item.description} ${item.category}`));
+        return matchesCategory && matchesQuick && matchesStudy && matchesRegion && matchesDelivery && matchesFunding && (!query.trim() || score > 0);
       });
 
     return rows.sort((a, b) => {
@@ -114,7 +125,7 @@ export const OpportunityHub: React.FC<OpportunityHubProps> = ({ opportunities, s
       if (sortMode === 'az') return a.item.title.localeCompare(b.item.title);
       return (b.score + (b.item.matchScore ?? 0) / 4) - (a.score + (a.item.matchScore ?? 0) / 4);
     }).map(({ item }) => item);
-  }, [opportunities, query, category, quickFilter, sortMode, savedOpportunityIds]);
+  }, [opportunities, query, category, quickFilter, sortMode, savedOpportunityIds, studyLevel, region, delivery, funding]);
 
   const activeChips = [
     category !== 'All' ? labels[category] : '',
@@ -122,7 +133,7 @@ export const OpportunityHub: React.FC<OpportunityHubProps> = ({ opportunities, s
     query.trim() ? `"${query.trim()}"` : '',
   ].filter(Boolean);
 
-  const resetFilters = () => { setQuery(''); setCategory('All'); setQuickFilter('all'); };
+  const resetFilters = () => { setQuery(''); setCategory('All'); setQuickFilter('all'); setStudyLevel(''); setRegion(''); setDelivery(''); setFunding(''); };
   const resultLabel = query.trim() ? `${filtered.length.toLocaleString()} opportunities found for "${query.trim()}"` : `${filtered.length.toLocaleString()} opportunities found`;
 
   return (
@@ -165,7 +176,13 @@ export const OpportunityHub: React.FC<OpportunityHubProps> = ({ opportunities, s
           ))}
         </div>
         {showFilters && (
-          <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+          <div className="mt-3 space-y-3 border-t border-slate-200 pt-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="text-xs font-semibold text-slate-600">Education level / class<select value={studyLevel} onChange={(e) => setStudyLevel(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-normal"><option value="">Any level</option>{['6','7','8','9','10','11','12'].map((v) => <option key={v} value={v}>Class {v}</option>)}<option value="13">Undergraduate / College</option><option value="14">Postgraduate</option><option value="15">PhD / Research</option></select></label>
+              <label className="text-xs font-semibold text-slate-600">State / region<input value={region} onChange={(e) => setRegion(e.target.value)} placeholder="e.g. Bihar, Chhattisgarh" className="mt-1 h-10 w-full rounded-md border border-slate-200 px-3 text-sm font-normal" /></label>
+              <label className="text-xs font-semibold text-slate-600">Mode<select value={delivery} onChange={(e) => setDelivery(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-normal"><option value="">Any mode</option><option value="online|remote|virtual">Online / Remote</option><option value="offline|on.?site">Offline / On-site</option><option value="hybrid">Hybrid</option></select></label>
+              <label className="text-xs font-semibold text-slate-600">Funding<select value={funding} onChange={(e) => setFunding(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-normal"><option value="">Any funding</option><option value="free">Free / no fee</option><option value="funded">Stipend / funded</option></select></label>
+            </div>
             {[
               ['all', 'All opportunities'], ['closing', 'Closing in 30 days'], ['government', 'Government'], ['online', 'Online / Remote'], ['free', 'Free / funded'], ['saved', 'Saved'],
             ].map(([id, label]) => (

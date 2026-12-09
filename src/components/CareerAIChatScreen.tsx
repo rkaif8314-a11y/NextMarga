@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Sparkles, ArrowRight } from 'lucide-react';
 import { UserProfile, ChatMessage, AppScreen, Opportunity } from '../types';
-import { firebase } from '../lib/firebase';
 
 interface CareerAIChatScreenProps {
   profile: UserProfile;
@@ -49,12 +48,10 @@ export const CareerAIChatScreen: React.FC<CareerAIChatScreenProps> = ({
     setIsLoading(true);
 
     try {
-      const { data: { session } } = await firebase.auth.getSession();
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
         },
         body: JSON.stringify({
           message: textToSend,

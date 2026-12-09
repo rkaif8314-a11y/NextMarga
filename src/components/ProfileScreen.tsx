@@ -2,12 +2,11 @@ import React, { useRef, useState } from 'react';
 import { ArrowLeft, Camera, Check, Plus, X, Sparkles, Upload, Link as LinkIcon, Pencil, XCircle } from 'lucide-react';
 import { UserProfile } from '../types';
 import { sampleBoards, sampleClasses } from '../data/mockData';
-import { supabase } from '../lib/supabase';
 
 interface ProfileScreenProps {
   profile: UserProfile;
   onBack: () => void;
-  onSave: (updatedProfile: UserProfile) => void;
+  onSave: (updatedProfile: UserProfile) => void | Promise<void>;
   onStartOnboarding: () => void;
 }
 
@@ -36,10 +35,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ profile, onBack, o
   };
 
   const handleSave = async () => {
-    onSave(formData);
-    setIsEditing(false);
-    setSavedToast(true);
-    setTimeout(() => setSavedToast(false), 2500);
+    try {
+      await onSave(formData);
+      setIsEditing(false);
+      setSavedToast(true);
+      setTimeout(() => setSavedToast(false), 2500);
+    } catch (error) {
+      console.error('Profile save failed:', error);
+      alert(error instanceof Error ? error.message : 'Unable to save your profile.');
+    }
   };
 
   const handleUploadPhoto = async (file?: File) => {
@@ -55,20 +59,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ profile, onBack, o
 
     setUploadingPhoto(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Please sign in again before uploading a profile photo.');
-
-      const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
-      const path = `${user.id}/avatar.${extension}`;
-      const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, {
-        upsert: true,
-        contentType: file.type,
-        cacheControl: '3600',
-      });
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
-      const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
+      const avatarUrl = await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Could not read image.'));reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(file);});
       setFormData((prev) => ({ ...prev, avatarUrl }));
     } catch (error) {
       console.error('Avatar upload failed:', error);
