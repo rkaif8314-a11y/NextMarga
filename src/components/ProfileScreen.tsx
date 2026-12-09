@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { ArrowLeft, Camera, Check, Plus, X, Sparkles, Upload, Link as LinkIcon, Pencil, XCircle } from 'lucide-react';
 import { UserProfile } from '../types';
 import { sampleBoards, sampleClasses } from '../data/mockData';
-import { firebase, uploadFirebaseAvatar } from '../lib/firebase';
 
 interface ProfileScreenProps {
   profile: UserProfile;
@@ -60,10 +59,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ profile, onBack, o
 
     setUploadingPhoto(true);
     try {
-      const { data: { user } } = await firebase.auth.getUser();
-      if (!user) throw new Error('Please sign in again before uploading a profile photo.');
-
-      const avatarUrl = `${await uploadFirebaseAvatar(user.id, file)}&v=${Date.now()}`;
+      const avatarUrl = await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Could not read image.'));reader.onerror=()=>reject(new Error('Could not read image.'));reader.readAsDataURL(file);});
       setFormData((prev) => ({ ...prev, avatarUrl }));
     } catch (error) {
       console.error('Avatar upload failed:', error);
