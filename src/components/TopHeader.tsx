@@ -4,7 +4,6 @@ import { UserProfile, AppScreen } from '../types';
 
 interface TopHeaderProps {
   profile: UserProfile;
-  userEmail?: string;
   unreadNotificationsCount?: number;
   onNavigate: (screen: AppScreen) => void;
   showSubtitlePill?: boolean;
@@ -20,7 +19,6 @@ const publicNav: { label: string; screen: AppScreen }[] = [
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   profile,
-  userEmail,
   unreadNotificationsCount = 0,
   onNavigate,
 }) => {
@@ -29,7 +27,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <button onClick={() => onNavigate(userEmail ? 'home' : 'landing')} className="flex shrink-0 items-center gap-3 text-left" aria-label="NextMarga home">
+        <button onClick={() => onNavigate('landing')} className="flex shrink-0 items-center gap-3 text-left" aria-label="NextMarga home">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-sky-700 text-white shadow-sm">
             <Sparkles className="h-5 w-5" />
           </span>
@@ -55,7 +53,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button onClick={() => onNavigate('settings')} className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 hover:text-slate-950" aria-label="Open settings">
             <Settings className="h-4 w-4" />
           </button>
-          {userEmail ? (
+          {true ? (
             <>
               <button onClick={() => onNavigate('notifications')} className="relative flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm hover:bg-slate-50 hover:text-slate-950" aria-label="Open notifications">
                 <Bell className="h-4 w-4" />
@@ -69,9 +67,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 )}
               </button>
             </>
-          ) : (
-            <button onClick={() => onNavigate('auth')} className="inline-flex h-10 items-center rounded-md bg-sky-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-800">Sign in</button>
-          )}
+          ) : null}
         </div>
       </div>
     </header>
