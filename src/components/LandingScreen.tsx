@@ -15,9 +15,7 @@ interface LandingScreenProps {
 
 const navItems: { label: string; screen: AppScreen }[] = [
   { label: 'Opportunities', screen: 'explore' },
-  { label: 'Roadmap', screen: 'roadmap' },
-  { label: 'Applications', screen: 'applications' },
-  { label: 'CareerAI', screen: 'assessment' },
+  { label: 'How it works', screen: 'support' },
   { label: 'About', screen: 'support' },
 ];
 
@@ -54,7 +52,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         <div className="flex items-center gap-2">
           <button onClick={() => onNavigate('explore')} className="hidden h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm hover:bg-slate-50 sm:inline-flex"><Search className="h-4 w-4" /> Search</button>
           <button onClick={() => onNavigate('settings')} className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50" aria-label="Open appearance and settings" title="Theme and settings"><Settings className="h-4 w-4" /></button>
-          <button onClick={onStartOnboarding} className="inline-flex h-10 items-center gap-2 rounded-md bg-sky-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-800">Sign in</button>
+          <button onClick={onStartOnboarding} className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Sign in (optional)</button>
         </div>
       </div>
     </header>
@@ -78,11 +76,11 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-sky-50 text-sky-700"><Bookmark className="h-5 w-5" /></span>
               <div>
-                <h2 className="text-base font-semibold text-slate-950">Sign in to save and track</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600">Save opportunities, personalize your roadmap and continue applications from the same place.</p>
+                <h2 className="text-base font-semibold text-slate-950">Start discovering — no account needed</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-600">Use education, location, category, funding and deadline filters to find opportunities that fit. Sign in is optional for personal tools.</p>
               </div>
             </div>
-            <button onClick={onStartOnboarding} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-sky-700 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-800">Start free <ArrowRight className="h-4 w-4" /></button>
+            <button onClick={() => onNavigate('explore')} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-sky-700 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-800">Explore opportunities <ArrowRight className="h-4 w-4" /></button>
           </aside>
         </div>
       </section>

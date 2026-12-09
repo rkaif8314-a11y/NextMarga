@@ -26,7 +26,7 @@ const NotificationsScreen = lazy(() => import('./components/NotificationsScreen'
 const ProfileScreen = lazy(() => import('./components/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
 const SettingsScreen = lazy(() => import('./components/SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
 
-const protectedScreens: AppScreen[] = ['home', 'explore', 'roadmap', 'applications', 'assessment', 'marga', 'notifications', 'profile', 'settings'];
+const protectedScreens: AppScreen[] = ['home', 'roadmap', 'applications', 'assessment', 'marga', 'notifications', 'profile'];
 const ScreenLoader = () => <div className="min-h-[45vh] flex items-center justify-center"><div className="text-center"><div className="text-[10px] uppercase tracking-[0.3em] text-white/35">NextMarga</div><div className="mt-2 text-xs text-white/45">Loading…</div></div></div>;
 
 function getCachedProfile(userId: string): UserProfile {
@@ -41,7 +41,7 @@ function getCachedProfile(userId: string): UserProfile {
 
 export function App() {
   const [currentScreen, setCurrentScreen] = useState<AppScreen>('landing');
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(false);
   const [opportunitiesLoading, setOpportunitiesLoading] = useState(false);
   const [appError, setAppError] = useState('');
   const [userEmail, setUserEmail] = useState('');
@@ -120,11 +120,11 @@ export function App() {
   }, [profile, authUserId]);
 
   const handleToggleSaveOpportunity = async (oppId: string) => {
-    if (!authUserId) { setAppError('Sign in to save opportunities, personalize your roadmap and track applications.'); setCurrentScreen('auth'); return; }
+    if (!authUserId) { setSavedOpportunityIds((prev) => { const next = prev.includes(oppId) ? prev.filter((id) => id !== oppId) : [...prev, oppId]; try { localStorage.setItem('nextmarga_public_saved', JSON.stringify(next)); } catch {} return next; }); return; }
     try { setAppError(''); const saved = await toggleSavedOpportunity(oppId); setSavedOpportunityIds((prev) => saved ? [...new Set([...prev, oppId])] : prev.filter((id) => id !== oppId)); await refreshApplications(); } catch (error) { setAppError(error instanceof Error ? error.message : 'Could not update saved opportunity.'); }
   };
   const handleApplyOpportunity = async (oppId: string) => {
-    if (!authUserId) { setAppError('Sign in to save this opportunity, return here, and track your application progress.'); setCurrentScreen('auth'); throw new Error('Sign-in required'); }
+    if (!authUserId) return; // Public visitors apply directly on the official opportunity portal.
     setAppError(''); await applyToOpportunity(oppId); setSavedOpportunityIds((prev) => prev.filter((id) => id !== oppId)); await refreshApplications(); setCurrentScreen('applications');
   };
   const handleUpdateApplicationStatus = async (id: string, status: ApplicationItem['status']) => { try { setAppError(''); await updateApplicationStatus(id, status); await loadUserData(); } catch (error) { setAppError(error instanceof Error ? error.message : 'Could not update application.'); } };
@@ -138,7 +138,7 @@ export function App() {
   const handleSignOut = useCallback(async () => { setAppError(''); const { error } = await signOut(); if (error) setAppError(error.message); }, []);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
-  const showBottomNav = ['home', 'explore', 'roadmap', 'applications', 'marga', 'profile'].includes(currentScreen);
+  const showBottomNav = ['home', 'explore', 'roadmap', 'applications', 'marga', 'profile'].includes(currentScreen) && Boolean(authUserId);
   const showTopHeader = !['landing', 'auth', 'onboarding'].includes(currentScreen);
   if (authLoading) return <div className="min-h-screen bg-white text-slate-700 flex items-center justify-center"><div className="text-center"><div className="text-xs uppercase tracking-[0.3em] text-slate-400">NextMarga</div><div className="mt-3 text-sm text-slate-500">Preparing your opportunity path...</div></div></div>;
 
