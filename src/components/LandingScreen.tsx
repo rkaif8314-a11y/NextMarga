@@ -52,7 +52,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         <div className="flex items-center gap-2">
           <button onClick={() => onNavigate('explore')} className="hidden h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm hover:bg-slate-50 sm:inline-flex"><Search className="h-4 w-4" /> Search</button>
           <button onClick={() => onNavigate('settings')} className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50" aria-label="Open appearance and settings" title="Theme and settings"><Settings className="h-4 w-4" /></button>
-          <button onClick={onStartOnboarding} className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Sign in (optional)</button>
+          <button onClick={onStartOnboarding} className="inline-flex h-10 items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Build my free roadmap</button>
         </div>
       </div>
     </header>
@@ -62,7 +62,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
           <div>
             <h1 className="max-w-4xl font-display text-4xl font-semibold leading-tight tracking-normal text-slate-950 sm:text-5xl">Find opportunities that are right for you.</h1>
-            <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600">Search scholarships, internships, exams, fellowships, research programs and competitions from trusted sources. Explore first, then sign in only when you want to save, apply or track progress.</p>
+            <p className="mt-4 max-w-3xl text-base leading-7 text-slate-600">Search scholarships, internships, exams, fellowships, research programs and competitions from trusted sources. Explore everything freely — no account, login or signup required.</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {goals.map(({ label, value, icon: Icon }) => (
                 <button key={label} onClick={() => onNavigate('explore')} className="flex min-h-20 items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-md">
@@ -76,8 +76,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-md bg-sky-50 text-sky-700"><Bookmark className="h-5 w-5" /></span>
               <div>
-                <h2 className="text-base font-semibold text-slate-950">Start discovering — no account needed</h2>
-                <p className="mt-1 text-sm leading-6 text-slate-600">Use education, location, category, funding and deadline filters to find opportunities that fit. Sign in is optional for personal tools.</p>
+                <h2 className="text-base font-semibold text-slate-950">Explore freely — always public</h2>
+                <p className="mt-1 text-sm leading-6 text-slate-600">Use education, location, category, funding and deadline filters. Save and track progress privately on this device.</p>
               </div>
             </div>
             <button onClick={() => onNavigate('explore')} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md bg-sky-700 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-800">Explore opportunities <ArrowRight className="h-4 w-4" /></button>
