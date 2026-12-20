@@ -158,8 +158,11 @@ export function App() {
       {currentScreen === 'marga' && <CareerAIChatScreen profile={profile} opportunities={opportunities} onSelectOpportunityById={handleSelectOpportunityById} onNavigate={(scr) => void navigate(scr)} />}
       {currentScreen === 'notifications' && <NotificationsScreen notifications={notifications} onBack={() => void navigate('home')} onSelectNotification={handleSelectNotification} onMarkAllRead={() => void handleMarkAllNotificationsRead()} />}
       {currentScreen === 'profile' && <ProfileScreen profile={profile} onBack={() => void navigate('home')} onSave={handleProfileSave} onStartOnboarding={() => setCurrentScreen('onboarding')} />}
-      {currentScreen === 'settings' && <SettingsScreen onBack={() => void navigate(authUserId ? 'home' : 'landing')} onSignOut={() => void handleSignOut()} />}
-      {currentScreen === 'legal' && <LegalScreen onBack={() => void navigate(authUserId ? 'settings' : 'landing')} />}
+      {currentScreen === 'settings' && <SettingsScreen onBack={() => void navigate(authUserId ? 'home' : 'landing')} onNavigate={(scr) => void navigate(scr)} onSignOut={() => void handleSignOut()} />}
+      {currentScreen === 'legal-privacy' && <LegalScreen page="privacy" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
+      {currentScreen === 'legal-terms' && <LegalScreen page="terms" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
+      {currentScreen === 'legal-verification' && <LegalScreen page="verification" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
+      {currentScreen === 'support' && <LegalScreen page="support" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
     </Suspense></main>
     {showBottomNav && <BottomNav currentScreen={currentScreen} onNavigate={(scr) => void navigate(scr)} />}
   </div>;
