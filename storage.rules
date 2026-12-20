@@ -1,17 +1,31 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Avatar files are private to their owner by default.
+    // A future public-profile feature must introduce an explicit public-read policy.
     match /{userId}/{fileName} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null
-        && request.auth.uid == userId
-        && fileName.matches('avatar\\.(jpg|png|webp)')
-        && request.resource != null
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp)');
-      allow delete: if request.auth != null
-        && request.auth.uid == userId
-        && fileName.matches('avatar\\.(jpg|png|webp)');
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isAvatarName() {
+        return fileName.matches('avatar\\.(jpg|png|webp)');
+      }
+
+      function validAvatarUpload() {
+        return request.resource != null
+          && request.resource.size > 0
+          && request.resource.size <= 5 * 1024 * 1024
+          && (
+            (fileName == 'avatar.jpg' && request.resource.contentType == 'image/jpeg')
+            || (fileName == 'avatar.png' && request.resource.contentType == 'image/png')
+            || (fileName == 'avatar.webp' && request.resource.contentType == 'image/webp')
+          );
+      }
+
+      allow read: if isOwner() && isAvatarName();
+      allow create, update: if isOwner() && isAvatarName() && validAvatarUpload();
+      allow delete: if isOwner() && isAvatarName();
     }
   }
 }
