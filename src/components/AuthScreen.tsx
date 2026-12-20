@@ -49,7 +49,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBack, onAuthenticated 
         const { error: authError } = await signInWithOtp(email.trim());
         if (authError) throw authError;
 
-        setMessage('OTP / magic link sent. Check your email and open it on this device.');
+        setMessage('Sign-in link sent. Check your email and open the link on this device.');
         return;
       }
 
@@ -98,18 +98,18 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBack, onAuthenticated 
       const { error: authError } = await signInWithGoogle();
       if (authError) throw authError;
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Google sign-in failed. Please try again.'
-      );
+      const rawMessage = err instanceof Error ? err.message : 'Google sign-in failed. Please try again.';
+      setError(/origin_mismatch/i.test(rawMessage)
+        ? 'Google blocked this website origin. Add the exact NextMarga domain under Authorized JavaScript origins for the same OAuth Web Client ID configured in Vercel, then save and retry.'
+        : rawMessage);
+    } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950 flex items-center justify-center px-5 py-10">
-      <div className="w-full max-w-md">
+    <div className="min-h-[100svh] w-full bg-slate-50 text-slate-950 flex items-start sm:items-center justify-center px-4 sm:px-5 py-6 sm:py-10">
+      <div className="mx-auto w-full max-w-md min-w-0">
 
         <button
           onClick={onBack}
@@ -215,7 +215,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBack, onAuthenticated 
                 : 'text-slate-500'
               }`}
           >
-            Email OTP
+            Email link
           </button>
         </div>
 
@@ -235,7 +235,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBack, onAuthenticated 
                   onChange={(e) => setFullName(e.target.value)}
                   required
                   placeholder="Your name"
-                  className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-slate-400"
+                  autoComplete="name"
+                  className="w-full min-w-0 bg-transparent py-3.5 text-sm outline-none placeholder:text-slate-400"
                 />
               </div>
             </label>
@@ -255,6 +256,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBack, onAuthenticated 
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="you@example.com"
+                autoComplete="email"
                 className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-slate-400"
               />
             </div>
@@ -276,6 +278,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBack, onAuthenticated 
                   required
                   minLength={6}
                   placeholder="At least 6 characters"
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   className="w-full bg-transparent py-3.5 text-sm outline-none placeholder:text-slate-400"
                 />
               </div>
@@ -302,7 +305,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onBack, onAuthenticated 
             {busy
               ? 'Please wait...'
               : authMethod === 'otp'
-                ? 'Send OTP'
+                ? 'Send sign-in link'
                 : mode === 'signup'
                   ? 'Create account'
                   : 'Sign in'}

@@ -145,7 +145,7 @@ export function App() {
   return <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-sky-100 selection:text-slate-950">
     {showTopHeader && <TopHeader profile={profile} userEmail={userEmail} unreadNotificationsCount={unreadCount} onNavigate={(scr) => void navigate(scr)} />}
     {appError && <div className="mx-auto w-full max-w-xl px-5 pt-4"><div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{appError}</div></div>}
-    <main className="flex-1"><Suspense fallback={<ScreenLoader />}>
+    <main className={showBottomNav ? "min-w-0 flex-1 pb-24" : "min-w-0 flex-1"}><Suspense fallback={<ScreenLoader />}>
       {currentScreen === 'landing' && <LandingScreen opportunities={opportunities} savedOpportunityIds={savedOpportunityIds} opportunitiesLoading={opportunitiesLoading} onNavigate={(scr) => void navigate(scr)} onStartOnboarding={() => setCurrentScreen('auth')} onSelectOpportunity={handleSelectOpportunity} onToggleSave={handleToggleSaveOpportunity} />}
       {currentScreen === 'auth' && <AuthScreen onBack={() => setCurrentScreen('landing')} onAuthenticated={() => void loadAuthenticatedUser()} />}
       {currentScreen === 'onboarding' && <OnboardingWizard initialProfile={profile} onComplete={handleOnboardingComplete} onCancel={() => void navigate('home')} />}
@@ -158,8 +158,11 @@ export function App() {
       {currentScreen === 'marga' && <CareerAIChatScreen profile={profile} opportunities={opportunities} onSelectOpportunityById={handleSelectOpportunityById} onNavigate={(scr) => void navigate(scr)} />}
       {currentScreen === 'notifications' && <NotificationsScreen notifications={notifications} onBack={() => void navigate('home')} onSelectNotification={handleSelectNotification} onMarkAllRead={() => void handleMarkAllNotificationsRead()} />}
       {currentScreen === 'profile' && <ProfileScreen profile={profile} onBack={() => void navigate('home')} onSave={handleProfileSave} onStartOnboarding={() => setCurrentScreen('onboarding')} />}
-      {currentScreen === 'settings' && <SettingsScreen onBack={() => void navigate(authUserId ? 'home' : 'landing')} onSignOut={() => void handleSignOut()} />}
-      {currentScreen === 'legal' && <LegalScreen onBack={() => void navigate(authUserId ? 'settings' : 'landing')} />}
+      {currentScreen === 'settings' && <SettingsScreen onBack={() => void navigate(authUserId ? 'home' : 'landing')} onNavigate={(scr) => void navigate(scr)} onSignOut={() => void handleSignOut()} />}
+      {currentScreen === 'legal-privacy' && <LegalScreen page="privacy" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
+      {currentScreen === 'legal-terms' && <LegalScreen page="terms" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
+      {currentScreen === 'legal-verification' && <LegalScreen page="verification" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
+      {currentScreen === 'support' && <LegalScreen page="support" onBack={() => void navigate(authUserId ? 'settings' : 'landing')} onNavigate={(scr) => void navigate(scr)} />}
     </Suspense></main>
     {showBottomNav && <BottomNav currentScreen={currentScreen} onNavigate={(scr) => void navigate(scr)} />}
   </div>;
