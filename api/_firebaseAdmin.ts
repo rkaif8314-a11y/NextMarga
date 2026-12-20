@@ -10,7 +10,8 @@ function decode(v:any):any{
  if('arrayValue'in v)return(v.arrayValue?.values||[]).map(decode);if('mapValue'in v)return decodeFields(v.mapValue?.fields||{});return null;
 }
 function decodeFields(f:Record<string,any>={}){return Object.fromEntries(Object.entries(f).map(([k,v])=>[k,decode(v)]));}
-function decodeDoc(d:any){return{id:String(d?.name||'').split('/').pop()||'',...decodeFields(d?.fields||{})};}
+type AdminDocument = Record<string, any> & { id: string };
+function decodeDoc(d:any):AdminDocument{return{id:String(d?.name||'').split('/').pop()||'',...decodeFields(d?.fields||{})};}
 const b64=(s:string)=>Buffer.from(s).toString('base64url');
 async function serviceToken(){
  if(cachedToken&&cachedUntil>Date.now()+60_000)return cachedToken;
@@ -41,11 +42,11 @@ async function adminRequest(path:string,init:RequestInit={}){
  const token=await serviceToken(),response=await fetch(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents${path}`,{...init,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...(init.headers||{})}});
  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data?.error?.message||'Firebase Admin Firestore request failed.');return data;
 }
-export async function getAdminDocument(collection:string,id:string){
+export async function getAdminDocument(collection:string,id:string):Promise<AdminDocument|null>{
  try{return decodeDoc(await adminRequest(`/${encodeURIComponent(collection)}/${encodeURIComponent(id)}`));}
  catch(error:any){if(/not found|NOT_FOUND/i.test(String(error?.message||'')))return null;throw error;}
 }
-export async function queryAdminDocuments(collection:string,filters:Filter[],max=50,orderField?:string,descending=false){
+export async function queryAdminDocuments(collection:string,filters:Filter[],max=50,orderField?:string,descending=false):Promise<AdminDocument[]>{
  const fs=filters.map(f=>({fieldFilter:{field:{fieldPath:f.field},op:f.op||'EQUAL',value:encode(f.value)}}));
  const q:any={from:[{collectionId:collection}]};if(fs.length===1)q.where=fs[0];if(fs.length>1)q.where={compositeFilter:{op:'AND',filters:fs}};
  if(orderField)q.orderBy=[{field:{fieldPath:orderField},direction:descending?'DESCENDING':'ASCENDING'}];q.limit=Math.max(1,Math.min(max,100));

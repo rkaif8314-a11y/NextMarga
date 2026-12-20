@@ -1,13 +1,17 @@
-import { supabase } from './supabase';
+import { firebase } from './firebase';
 
 const SESSION_KEY = 'nextmarga_analytics_session';
 
 function getSessionId(): string {
-  const existing = sessionStorage.getItem(SESSION_KEY);
-  if (existing) return existing;
-  const id = crypto.randomUUID();
-  sessionStorage.setItem(SESSION_KEY, id);
-  return id;
+  try {
+    const existing = sessionStorage.getItem(SESSION_KEY);
+    if (existing) return existing;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(SESSION_KEY, id);
+    return id;
+  } catch {
+    return 'session-unavailable';
+  }
 }
 
 export async function trackEvent(
@@ -20,14 +24,19 @@ export async function trackEvent(
   } = {}
 ): Promise<void> {
   try {
-    await supabase.rpc('track_analytics_event', {
-      p_event_name: eventName,
-      p_screen: options.screen ?? null,
-      p_opportunity_id: options.opportunityId ?? null,
-      p_application_id: options.applicationId ?? null,
-      p_session_id: getSessionId(),
-      p_metadata: options.metadata ?? {},
+    const { data: { user } } = await firebase.auth.getUser();
+    if (!user) return;
+    const { error } = await firebase.from('analytics_events').insert({
+      user_id: user.id,
+      event_name: eventName,
+      screen: options.screen ?? null,
+      opportunity_id: options.opportunityId ?? null,
+      application_id: options.applicationId ?? null,
+      session_id: getSessionId(),
+      metadata: options.metadata ?? {},
+      created_at: new Date().toISOString(),
     });
+    if (error) throw new Error(error.message);
   } catch (error) {
     // Analytics must never block the product experience.
     console.warn('Analytics event failed:', error);
