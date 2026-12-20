@@ -145,7 +145,7 @@ export function App() {
   return <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-sky-100 selection:text-slate-950">
     {showTopHeader && <TopHeader profile={profile} userEmail={userEmail} unreadNotificationsCount={unreadCount} onNavigate={(scr) => void navigate(scr)} />}
     {appError && <div className="mx-auto w-full max-w-xl px-5 pt-4"><div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{appError}</div></div>}
-    <main className="flex-1"><Suspense fallback={<ScreenLoader />}>
+    <main className={showBottomNav ? "min-w-0 flex-1 pb-24" : "min-w-0 flex-1"}><Suspense fallback={<ScreenLoader />}>
       {currentScreen === 'landing' && <LandingScreen opportunities={opportunities} savedOpportunityIds={savedOpportunityIds} opportunitiesLoading={opportunitiesLoading} onNavigate={(scr) => void navigate(scr)} onStartOnboarding={() => setCurrentScreen('auth')} onSelectOpportunity={handleSelectOpportunity} onToggleSave={handleToggleSaveOpportunity} />}
       {currentScreen === 'auth' && <AuthScreen onBack={() => setCurrentScreen('landing')} onAuthenticated={() => void loadAuthenticatedUser()} />}
       {currentScreen === 'onboarding' && <OnboardingWizard initialProfile={profile} onComplete={handleOnboardingComplete} onCancel={() => void navigate('home')} />}
